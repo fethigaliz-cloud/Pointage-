@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application de Pointage</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #ffffff;
+            --text-secondary: #aaaaaa;
+            --primary: #2563eb;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --border: #333333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            font-size: 24px;
+            margin: 0 0 5px 0;
+            color: #fff;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .status-box {
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .status-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            letter-spacing: 1px;
+        }
+
+        .status-value {
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 5px;
+            color: var(--text-secondary);
+        }
+
+        .status-value.active {
+            color: var(--success);
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        button {
+            border: none;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-in {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .btn-out {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .history-section {
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+        }
+
+        .history-section h2 {
+            font-size: 16px;
+            margin: 0 0 15px 0;
+            color: var(--text-secondary);
+        }
+
+        .log-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .log-item {
+            background-color: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .log-type {
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .log-type.in {
+            background-color: rgba(22, 163, 74, 0.2);
+            color: #4ade80;
+        }
+
+        .log-type.out {
+            background-color: rgba(220, 38, 38, 0.2);
+            color: #f87171;
+        }
+
+        .log-time {
+            color: var(--text-color);
+        }
+
+        .log-duration {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <h1>Pointage Pro</h1>
+            <p id="current-date">--/--/----</p>
+        </header>
+
+        <div class="status-box">
+            <div class="status-label">Statut Actuel</div>
+            <div id="status-text" class="status-value">Non pointé</div>
+        </div>
+
+        <div class="btn-grid">
+            <button id="btn-entree" class="btn-in" onclick="pointerEntree()">
+                <span>📥 Entrée</span>
+            </button>
+            <button id="btn-sortie" class="btn-out" onclick="pointerSortie()" disabled>
+                <span>📤 Sortie</span>
+            </button>
+        </div>
+
+        <div class="history-section">
+            <h2>Historique du jour</h2>
+            <div id="log-list" class="log-list">
+                <!-- Les pointages s'afficheront ici -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Afficher la date du jour automatiquement
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('current-date').innerText = new Date().toLocaleDateString('fr-FR', options);
+
+        let heureEntree = null;
+
+        const btnEntree = document.getElementById('btn-entree');
+        const btnSortie = document.getElementById('btn-sortie');
+        const statusText = document.getElementById('status-text');
+        const logList = document.getElementById('log-list');
+
+        function pointerEntree() {
+            const maintenant = new Date();
+            heureEntree = maintenant;
+            
+            // Mise à jour de l'interface
+            statusText.innerText = "En cours de travail...";
+            statusText.classList.add('active');
+            
+            btnEntree.disabled = true;
+            btnSortie.disabled = false;
+
+            // Ajouter à l'historique graphique
+            ajouterAuLog("Entrée", maintenant.toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'}));
+        }
+
+        function pointerSortie() {
+            const maintenant = new Date();
+            
+            // Calcul du temps passé
+            const differenceMs = maintenant - heureEntree;
+            const totalMinutes = Math.floor(differenceMs / 1000 / 60);
+            const heures = Math.floor(totalMinutes / 60);
+            const minutes = totalMinutes % 60;
+            
+            let dureeTexte = `${heures}h ${minutes}min`;
+            if (heures === 0) dureeTexte = `${minutes} min`;
+
+            // Mise à jour de l'interface
+            statusText.innerText = `Terminé (${dureeTexte} travaillés)`;
+            statusText.classList.remove('active');
+            
+            btnEntree.disabled = false;
+            btnSortie.disabled = true;
+
+            // Ajouter à l'historique graphique
+            ajouterAuLog("Sortie", maintenant.toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'}), dureeTexte);
+            
+            // Réinitialisation
+            heureEntree = null;
+        }
+
+        function ajouterAuLog(type, heure, duree = null) {
+            const item = document.createElement('div');
+            item.className = 'log-item';
+            
+            const typeClass = type === "Entrée" ? "in" : "out";
+            
+            item.innerHTML = `
+                <span class="log-type ${typeClass}">${type}</span>
+                <span class="log-time">${heure}</span>
+                ${duree ? `<span class="log-duration">${duree}</span>` : ''}
+            `;
+            
+            // Insérer le plus récent en haut
+            logList.insertBefore(item, logList.firstChild);
+        }
+    </script>
+</body>
+</html>
